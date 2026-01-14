@@ -2,6 +2,7 @@ services:
   loki:
     image: grafana/loki:3.0.0
     container_name: monitoring-loki
+    user: "0"
     configs:
       - source: loki_config
         target: /etc/loki/local-config.yaml
@@ -78,11 +79,19 @@ configs:
               period: 24h
 
       limits_config:
-        retention_period: 168h 
-
-      table_manager:
-        retention_deletes_enabled: true
         retention_period: 168h
+
+      ruler:
+        storage:
+          type: local
+          local:
+            directory: /tmp/loki/rules
+        rule_path: /tmp/loki/rules-temp
+        alertmanager_url: http://localhost
+        ring:
+          kvstore:
+            store: inmemory
+        enable_api: true
 
   promtail_config:
     content: |
