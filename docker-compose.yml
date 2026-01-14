@@ -2,8 +2,10 @@ services:
   loki:
     image: grafana/loki:3.0.0
     container_name: monitoring-loki
+    configs:
+      - source: loki_config
+        target: /etc/loki/local-config.yaml
     volumes:
-      - ./configs/loki-config.yaml:/etc/loki/local-config.yaml
       - loki-data:/tmp/loki
     command: -config.file=/etc/loki/local-config.yaml
     networks:
@@ -14,10 +16,12 @@ services:
   promtail:
     image: grafana/promtail:3.0.0
     container_name: monitoring-promtail
+    configs:
+      - source: promtail_config
+        target: /etc/promtail/config.yml
     volumes:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./configs/promtail-config.yaml:/etc/promtail/config.yml
     command: -config.file=/etc/promtail/config.yml
     networks:
       - monitoring_net
@@ -34,6 +38,73 @@ services:
       - grafana-data:/var/lib/grafana
     networks:
       - monitoring_net
+
+configs:
+  loki_config:
+    content: |
+      auth_enabled: false
+
+      server:
+        http_listen_port: 3100
+        grpc_listen_port: 9096
+
+      common:
+        instance_addr: 0.0.0.0
+        path_prefix: /tmp/loki
+        storage:
+          filesystem:
+            chunks_directory: /tmp/loki/chunks
+            rules_directory: /tmp/loki/rules
+        replication_factor: 1
+        ring:
+          kvstore:
+            store: inmemory
+
+      query_range:
+        results_cache:
+          cache:
+            embedded_cache:
+              enabled: true
+              max_size_mb: 100
+
+      schema_config:
+        configs:
+          - from: 2020-10-24
+            store: tsdb
+            object_store: filesystem
+            schema: v13
+            index:
+              prefix: index_
+              period: 24h
+
+      limits_config:
+        retention_period: 168h 
+
+      table_manager:
+        retention_deletes_enabled: true
+        retention_period: 168h
+
+  promtail_config:
+    content: |
+      server:
+        http_listen_port: 9080
+        grpc_listen_port: 0
+
+      positions:
+        filename: /tmp/positions.yaml
+
+      clients:
+        - url: http://loki:3100/loki/api/v1/push
+
+      scrape_configs:
+        - job_name: docker_logs
+          docker_sd_configs:
+            - host: unix:///var/run/docker.sock
+              refresh_interval: 5s
+          relabel_configs:
+            - source_labels: ['__meta_docker_container_name']
+              regex: '/(.*)' 
+              target_label: 'container'
 
 volumes:
   loki-data:
