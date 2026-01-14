@@ -7,7 +7,7 @@ services:
       - loki-data:/tmp/loki
     command: -config.file=/etc/loki/local-config.yaml
     networks:
-      - coolify
+      - monitoring_net
     environment:
       - SERVICE_FQDN_LOKI=${SERVICE_FQDN_LOKI}
 
@@ -20,7 +20,7 @@ services:
       - ./configs/promtail-config.yaml:/etc/promtail/config.yml
     command: -config.file=/etc/promtail/config.yml
     networks:
-      - coolify
+      - monitoring_net
 
   grafana:
     image: grafana/grafana:latest
@@ -33,7 +33,7 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
     networks:
-      - coolify
+      - monitoring_net
 
 volumes:
   loki-data:
@@ -41,6 +41,5 @@ volumes:
 
 
 networks:
-  coolify:
-    external: true
-    name: ${COOLIFY_NETWORK:-bridge}
+  monitoring_net:
+    driver: bridge
