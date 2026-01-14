@@ -1,0 +1,46 @@
+services:
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: monitoring-loki
+    volumes:
+      - ./configs/loki-config.yaml:/etc/loki/local-config.yaml
+      - loki-data:/tmp/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - coolify
+    environment:
+      - SERVICE_FQDN_LOKI=${SERVICE_FQDN_LOKI}
+
+  promtail:
+    image: grafana/promtail:3.0.0
+    container_name: monitoring-promtail
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./configs/promtail-config.yaml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - coolify
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: monitoring-grafana
+    depends_on:
+      - loki
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - SERVICE_FQDN_GRAFANA=${SERVICE_FQDN_GRAFANA}
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - coolify
+
+volumes:
+  loki-data:
+  grafana-data:
+
+
+networks:
+  coolify:
+    external: true
+    name: ${COOLIFY_NETWORK:-bridge}
