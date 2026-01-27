@@ -8,11 +8,11 @@ services:
         target: /etc/loki/local-config.yaml
     volumes:
       - loki-data:/tmp/loki
+    ports:
+      - "3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
     networks:
       - monitoring_net
-    environment:
-      - SERVICE_FQDN_LOKI=${SERVICE_FQDN_LOKI}
 
   promtail:
     image: grafana/promtail:3.0.0
@@ -34,7 +34,8 @@ services:
       - loki
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
-      - SERVICE_FQDN_GRAFANA=${SERVICE_FQDN_GRAFANA}
+    ports:
+      - "3000:3000"
     volumes:
       - grafana-data:/var/lib/grafana
     networks:
@@ -42,78 +43,9 @@ services:
 
 configs:
   loki_config:
-    content: |
-      auth_enabled: false
-
-      server:
-        http_listen_port: 3100
-        grpc_listen_port: 9096
-
-      common:
-        instance_addr: 0.0.0.0
-        path_prefix: /tmp/loki
-        storage:
-          filesystem:
-            chunks_directory: /tmp/loki/chunks
-            rules_directory: /tmp/loki/rules
-        replication_factor: 1
-        ring:
-          kvstore:
-            store: inmemory
-
-      query_range:
-        results_cache:
-          cache:
-            embedded_cache:
-              enabled: true
-              max_size_mb: 100
-
-      schema_config:
-        configs:
-          - from: 2020-10-24
-            store: tsdb
-            object_store: filesystem
-            schema: v13
-            index:
-              prefix: index_
-              period: 24h
-
-      limits_config:
-        retention_period: 168h
-
-      ruler:
-        storage:
-          type: local
-          local:
-            directory: /tmp/loki/rules
-        rule_path: /tmp/loki/rules-temp
-        alertmanager_url: http://localhost
-        ring:
-          kvstore:
-            store: inmemory
-        enable_api: true
-
+    file: ./configs/loki-config.yaml
   promtail_config:
-    content: |
-      server:
-        http_listen_port: 9080
-        grpc_listen_port: 0
-
-      positions:
-        filename: /tmp/positions.yaml
-
-      clients:
-        - url: http://loki:3100/loki/api/v1/push
-
-      scrape_configs:
-        - job_name: docker_logs
-          docker_sd_configs:
-            - host: unix:///var/run/docker.sock
-              refresh_interval: 5s
-          relabel_configs:
-            - source_labels: ['__meta_docker_container_name']
-              regex: '/(.*)' 
-              target_label: 'container'
+    file: ./configs/promtail-config.yaml
 
 volumes:
   loki-data:
