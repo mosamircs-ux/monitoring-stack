@@ -34,12 +34,18 @@ services:
       - loki
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_SMTP_ENABLED=true
+      - GF_SMTP_HOST=sandbox.smtp.mailtrap.io:587
+      - GF_SMTP_USER=00ac7d0fc10d6a
+      - GF_SMTP_PASSWORD=2a9a19f418d4ab
+      - GF_SMTP_FROM_ADDRESS=mosamircs@gmail.com
+      - GF_SMTP_FROM_NAME=Grafana Alerts
     ports:
       - "3000:3000"
     volumes:
       - grafana-data:/var/lib/grafana
     networks:
-      - monitoring_net
+      - monitoring_net 
 
 configs:
   loki_config:
